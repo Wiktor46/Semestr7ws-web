@@ -168,6 +168,19 @@ async function handleDelete(rep) {
   }
 }
 
+function getRatingInfo(r) {
+  const pos = Number(r.positiveRatings || 0)
+  const neg = Number(r.negativeRatings || 0)
+  const total = pos + neg
+  if (total === 0) return null
+  return {
+    percent: Math.round((pos / total) * 100),
+    pos,
+    neg,
+    total
+  }
+}
+
 onMounted(() => {
   loadRepeaters()
   window.addEventListener('ws:repeaters-updated', loadRepeaters)
@@ -292,16 +305,17 @@ onUnmounted(() => {
             <th class="py-2.5 px-3">Wysokości</th>
             <th class="py-2.5 px-3">Moc</th>
             <th class="py-2.5 px-3">QTH & Koordynaty</th>
+            <th class="py-2.5 px-3">Ocena</th>
             <th class="py-2.5 px-3">Status</th>
             <th class="py-2.5 px-3 text-right">Akcje</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-zinc-800/60 font-mono text-[11px]">
           <tr v-if="loading">
-            <td colspan="11" class="py-10 text-center text-zinc-500 font-sans">Ładowanie danych...</td>
+            <td colspan="12" class="py-10 text-center text-zinc-500 font-sans">Ładowanie danych...</td>
           </tr>
           <tr v-else-if="repeaters.length === 0">
-            <td colspan="11" class="py-10 text-center text-zinc-500 font-sans">Brak przemienników spełniających kryteria.</td>
+            <td colspan="12" class="py-10 text-center text-zinc-500 font-sans">Brak przemienników spełniających kryteria.</td>
           </tr>
           <tr v-for="r in repeaters" :key="r.id" class="hover:bg-zinc-800/40 transition-colors">
             <td class="py-2.5 px-3 font-bold text-white tracking-wide">{{ r.callsign }}</td>
@@ -334,6 +348,24 @@ onUnmounted(() => {
             <td class="py-2.5 px-3 font-sans max-w-xs">
               <div class="text-zinc-200 truncate font-medium">{{ r.qth }}</div>
               <div class="text-zinc-500 font-mono text-[10px]">{{ r.latitude.toFixed(4) }}, {{ r.longitude.toFixed(4) }}</div>
+            </td>
+            <td class="py-2.5 px-3 font-mono whitespace-nowrap">
+              <template v-if="getRatingInfo(r)">
+                <span
+                  class="font-semibold"
+                  :class="
+                    getRatingInfo(r).percent >= 70 ? 'text-emerald-400' :
+                    getRatingInfo(r).percent >= 40 ? 'text-amber-400' :
+                    'text-rose-400'
+                  "
+                >
+                  {{ getRatingInfo(r).percent }}%
+                </span>
+                <span class="text-zinc-500 text-[10px] ml-1">
+                  ({{ getRatingInfo(r).pos }}/{{ getRatingInfo(r).total }})
+                </span>
+              </template>
+              <span v-else class="text-zinc-500 font-sans italic text-[10px]">brak</span>
             </td>
             <td class="py-2.5 px-3 font-sans">
               <span

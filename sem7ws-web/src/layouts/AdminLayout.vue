@@ -11,14 +11,9 @@ const authStore = useAuthStore()
 const user = computed(() => authStore.user)
 const toasts = ref([])
 
-function addToast(payload) {
+function addToast({ title, subtitle, actionLabel, actionPath }) {
   const id = Date.now() + Math.random()
-  toasts.value.push({
-    id,
-    callsign: payload.callsign,
-    qth: payload.qth,
-    submittedBy: payload.submittedByCallsign,
-  })
+  toasts.value.push({ id, title, subtitle, actionLabel, actionPath })
   setTimeout(() => {
     toasts.value = toasts.value.filter((t) => t.id !== id)
   }, 8000)
@@ -31,7 +26,12 @@ function dismissToast(id) {
 onMounted(() => {
   startNotifications(authStore.token, {
     onNewProposal: (payload) => {
-      addToast(payload)
+      addToast({
+        title: `Nowe zgłoszenie: ${payload.callsign}`,
+        subtitle: `${payload.qth} · od ${payload.submittedByCallsign}`,
+        actionLabel: 'Przejdź do zgłoszeń',
+        actionPath: '/proposals',
+      })
       window.dispatchEvent(new CustomEvent('ws:new-proposal', { detail: payload }))
     },
     onProposalsUpdated: (payload) => {
@@ -39,6 +39,18 @@ onMounted(() => {
     },
     onRepeatersUpdated: () => {
       window.dispatchEvent(new CustomEvent('ws:repeaters-updated'))
+    },
+    onNewFeedback: (payload) => {
+      addToast({
+        title: `Nowy feedback od ${payload.userCallsign}`,
+        subtitle: payload.subject,
+        actionLabel: 'Przejdź do wiadomości',
+        actionPath: '/feedback',
+      })
+      window.dispatchEvent(new CustomEvent('ws:new-feedback', { detail: payload }))
+    },
+    onFeedbackUpdated: (payload) => {
+      window.dispatchEvent(new CustomEvent('ws:feedback-updated', { detail: payload }))
     },
   })
 })
@@ -55,7 +67,8 @@ function handleLogout() {
 const navItems = [
   { name: 'Przemienniki', path: '/repeaters', icon: '📡' },
   { name: 'Zgłoszenia', path: '/proposals', icon: '📝' },
-  { name: 'Użytkownicy', path: '/users', icon: '👥' }
+  { name: 'Użytkownicy', path: '/users', icon: '👥' },
+  { name: 'Feedback', path: '/feedback', icon: '💬' }
 ]
 </script>
 
@@ -153,17 +166,17 @@ const navItems = [
       >
         <div class="text-sm">
           <div class="font-semibold text-emerald-400">
-            Nowe zgłoszenie: {{ toast.callsign }}
+            {{ toast.title }}
           </div>
           <div class="text-zinc-300 text-xs mt-0.5">
-            {{ toast.qth }} · od {{ toast.submittedBy }}
+            {{ toast.subtitle }}
           </div>
           <button
             type="button"
             class="mt-1.5 text-xs font-medium text-emerald-300 hover:text-emerald-200 underline"
-            @click="router.push('/proposals'); dismissToast(toast.id)"
+            @click="router.push(toast.actionPath); dismissToast(toast.id)"
           >
-            Przejdź do zgłoszeń
+            {{ toast.actionLabel }}
           </button>
         </div>
         <button

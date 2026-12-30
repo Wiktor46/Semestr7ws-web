@@ -147,5 +147,12 @@ export const api = {
 
   deleteUser: (id) => request(`/users/${id}`, {
     method: 'DELETE'
+  }),
+
+  // Feedback
+  getFeedback: () => request('/feedback'),
+
+  deleteFeedback: (id) => request(`/feedback/${id}`, {
+    method: 'DELETE'
   })
 }

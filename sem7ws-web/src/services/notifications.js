@@ -26,6 +26,12 @@ export async function startNotifications(token, handlers = {}) {
   if (handlers.onRepeatersUpdated) {
     connection.on('RepeatersUpdated', handlers.onRepeatersUpdated)
   }
+  if (handlers.onNewFeedback) {
+    connection.on('NewFeedback', handlers.onNewFeedback)
+  }
+  if (handlers.onFeedbackUpdated) {
+    connection.on('FeedbackUpdated', handlers.onFeedbackUpdated)
+  }
 
   try {
     await connection.start()
